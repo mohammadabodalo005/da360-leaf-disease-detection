@@ -1,0 +1,13 @@
+# مكتبات السيرفر ورفع الصور (FastAPI)
+fastapi
+uvicorn
+python-multipart
+
+# مكتبات معالجة الصور والمصفوفات
+opencv-python
+pillow
+numpy
+
+# مكتبات تحميل وتشغيل موديل MobileNetV2
+torch
+torchvision

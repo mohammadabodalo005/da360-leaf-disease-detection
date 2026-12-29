@@ -1,0 +1,8 @@
+{
+  "test_accuracy": 0.9945,
+  "macro_precision": 0.9928,
+  "macro_recall": 0.9928,
+  "macro_f1": 0.9928,
+  "avg_latency_ms": 5.67,
+  "best_val_macro_f1": 0.9942
+}

@@ -1,0 +1,20 @@
+name: DA360 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: ruff check main.py database.py tests
+      - run: bandit main.py database.py
+      - run: python -m pytest --cov=main --cov=database --cov-report=term-missing

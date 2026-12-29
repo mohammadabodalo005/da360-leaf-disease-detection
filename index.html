@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leaf Disease Detection — DA360 Capstone</title>
+  <style>
+    :root {
+      --bg: #f3f7f4;
+      --card: #ffffff;
+      --text: #1b2a22;
+      --muted: #5c6f64;
+      --border: #d8e4dc;
+      --primary: #1f7a4c;
+      --primary-hover: #17613b;
+      --healthy-bg: #e7f6ed;
+      --healthy-text: #146c3a;
+      --disease-bg: #fdeeee;
+      --disease-text: #b42318;
+      --warn-bg: #fff6e5;
+      --warn-text: #9a5b00;
+      --info-bg: #eef5fc;
+      --info-text: #1d4e89;
+      --shadow: 0 6px 20px rgba(20, 46, 31, 0.06);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1b5e3c, #278052);
+      color: #fff;
+      padding: 22px 26px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 { font-size: 1.5rem; margin-bottom: 4px; }
+    header p { font-size: 0.92rem; opacity: 0.9; }
+
+    .status-pill {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric-card .label { font-size: 0.8rem; color: var(--muted); }
+    .metric-card .value { font-size: 1.35rem; font-weight: 700; color: var(--primary); margin-top: 2px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.18fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 920px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+      color: var(--text);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      background: #f0f5f2;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 8px 10px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(20, 46, 31, 0.08);
+    }
+
+    .drop-zone {
+      border: 2px dashed #a9c4b3;
+      border-radius: 12px;
+      background: #f8fbf9;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--primary);
+      background: #eef6f1;
+    }
+
+    .drop-zone img {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 10px;
+      object-fit: contain;
+      border: 1px solid var(--border);
+    }
+
+    .hint { color: var(--muted); font-size: 0.84rem; }
+
+    .batch-file-list {
+      margin-top: 10px;
+      max-height: 140px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fbf9;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      display: none;
+    }
+
+    .batch-file-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      border-bottom: 1px solid #e6eee9;
+    }
+
+    .batch-file-item:last-child { border-bottom: none; }
+
+    .batch-summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+    }
+
+    .form-group { margin-top: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus { border-color: var(--primary); }
+
+    .consent-box {
+      margin-top: 14px;
+      background: #f8fbf9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 0.85rem;
+    }
+
+    .consent-box input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--primary); }
+
+    .btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      text-decoration: none;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-sm {
+      width: auto;
+      margin-top: 0;
+      padding: 7px 12px;
+      font-size: 0.83rem;
+      border-radius: 8px;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: #eef6f1;
+    }
+
+    .error-msg {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--disease-bg);
+      color: var(--disease-text);
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 50px 20px;
+      font-size: 0.95rem;
+    }
+
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-healthy { background: var(--healthy-bg); color: var(--healthy-text); }
+    .badge-disease { background: var(--disease-bg); color: var(--disease-text); }
+    .badge-neutral { background: #edf1ee; color: var(--muted); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-info { background: var(--info-bg); color: var(--info-text); }
+
+    .diag-title { font-size: 1.28rem; font-weight: 700; margin-top: 4px; }
+    .sub-info { font-size: 0.86rem; color: var(--muted); margin-top: 4px; }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin: 15px 0 8px;
+    }
+
+    .alerts-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .alert-item {
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      border-left: 4px solid transparent;
+    }
+
+    .alert-warning {
+      background: var(--warn-bg);
+      color: #6f4200;
+      border-left-color: #d97706;
+    }
+
+    .alert-info {
+      background: var(--info-bg);
+      color: #163f70;
+      border-left-color: #2563eb;
+    }
+
+    .alert-ok {
+      background: var(--healthy-bg);
+      color: var(--healthy-text);
+      border-left-color: var(--primary);
+    }
+
+    .prob-row { margin-bottom: 8px; }
+    .prob-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      margin-bottom: 3px;
+    }
+
+    .bar-bg {
+      height: 8px;
+      background: #e6eee9;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+      gap: 8px;
+    }
+
+    .feat-box {
+      background: #f8fbf9;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .feat-box .k { font-size: 0.74rem; color: var(--muted); }
+    .feat-box .v { font-size: 0.94rem; font-weight: 700; }
+
+    .report-box {
+      background: #f5f9f6;
+      border-left: 4px solid var(--primary);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.89rem;
+    }
+
+    .print-only-thumb {
+      display: none;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      min-width: 860px;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th { background: #f3f7f4; font-weight: 700; color: var(--muted); }
+    tr:hover td { background: #fafcfa; }
+
+    .thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 7px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    .footer-links {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .footer-links a { color: var(--primary); text-decoration: none; font-weight: 600; }
+
+    /* تنسيق الطباعة لتصدير تقرير التشخيص كـ PDF نظيف */
+    @media print {
+      body { background: #fff; padding: 0; }
+      .container { gap: 12px; }
+      .no-print,
+      #uploadCard,
+      #batchResultsCard,
+      #historyCard,
+      .metrics-bar,
+      .footer-links,
+      .status-pill {
+        display: none !important;
+      }
+      .grid-2 { grid-template-columns: 1fr; }
+      .card { box-shadow: none; border: 1px solid #cfd8d2; }
+      header {
+        background: #1b5e3c !important;
+        padding: 14px 18px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .badge, .bar-fill, .alert-item, .report-box {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .print-only-thumb {
+        display: block !important;
+        max-width: 145px;
+        max-height: 145px;
+        border-radius: 8px;
+        border: 1px solid #cfd8d2;
+        object-fit: cover;
+        margin-top: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ترويسة المشروع وحالة السيرفر -->
+    <header>
+      <div>
+        <h1>Plant Leaf Disease Detection</h1>
+        <p>DA360 Capstone Project &bull; MobileNetV2 &bull; OpenCV &bull; FastAPI &bull; SQLite</p>
+      </div>
+      <div class="status-pill" id="serverStatus">Checking server...</div>
+    </header>
+
+    <!-- شريط مقاييس اختبار الموديل -->
+    <section class="metrics-bar">
+      <div class="metric-card">
+        <div class="label">Test Accuracy</div>
+        <div class="value" id="mAcc">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Macro Precision</div>
+        <div class="value" id="mPrec">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Macro Recall</div>
+        <div class="value" id="mRec">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Macro F1-Score</div>
+        <div class="value" id="mF1">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Avg Test Latency</div>
+        <div class="value" id="mLat">—</div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <!-- بطاقة رفع صورة واحدة أو دفعة صور -->
+      <section class="card" id="uploadCard">
+        <h2>1. Upload Leaf Image</h2>
+
+        <div class="mode-tabs">
+          <button type="button" class="tab-btn active" id="tabSingle">Single Image</button>
+          <button type="button" class="tab-btn" id="tabBatch">Batch Upload</button>
+        </div>
+
+        <!-- وضع الصورة الواحدة -->
+        <div id="singleModeWrap">
+          <div class="drop-zone" id="dropZone">
+            <img id="previewImg" alt="Leaf preview" style="display: none;" />
+            <div id="dropPlaceholder">
+              <div style="font-size: 2rem;">🍃</div>
+              <div><strong>Click to choose an image</strong> or drag &amp; drop here</div>
+              <div class="hint" id="singleHintText">Supported: JPG, PNG, BMP, WEBP (max 10 MB)</div>
+            </div>
+            <input type="file" id="imageInput" accept="image/*" hidden />
+          </div>
+        </div>
+
+        <!-- وضع رفع دفعة صور -->
+        <div id="batchModeWrap" style="display: none;">
+          <div class="drop-zone" id="batchDropZone">
+            <div style="font-size: 2rem;">🗂️</div>
+            <div><strong>Click to select multiple images</strong> or drag &amp; drop here</div>
+            <div class="hint" id="batchLimitText">Select up to 10 images (JPG, PNG, BMP, WEBP, max 10 MB each)</div>
+            <input type="file" id="batchInput" accept="image/*" multiple hidden />
+          </div>
+          <div class="batch-file-list" id="batchFileList"></div>
+          <div class="header-actions" style="margin-top: 8px; justify-content: space-between;">
+            <span class="hint" id="batchCountLabel">0 images selected</span>
+            <button type="button" class="btn btn-sm btn-outline" id="clearBatchBtn" style="display: none;">Clear List</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="userName">User Name</label>
+          <input type="text" id="userName" maxlength="80" placeholder="e.g. Mohammad" />
+        </div>
+
+        <label class="consent-box">
+          <input type="checkbox" id="consentCheck" />
+          <span>
+            <strong>Storage Consent:</strong> Allow saving uploaded image(s) inside the server
+            (<code>uploads/</code>) for history preview and future model improvement.
+            <br /><span class="hint">If unchecked, only the prediction report is logged in SQLite.</span>
+          </span>
+        </label>
+
+        <button class="btn" id="analyzeBtn">Analyze Leaf</button>
+        <div class="error-msg" id="errorBox"></div>
+      </section>
+
+      <!-- بطاقة عرض نتيجة التشخيص والتنبيهات وخصائص OpenCV -->
+      <section class="card" id="resultCard">
+        <h2>
+          <span>2. Diagnosis Result</span>
+          <button type="button" class="btn btn-sm btn-outline no-print" id="printReportBtn" style="display: none;">
+            Print / Save PDF
+          </button>
+        </h2>
+
+        <div id="resultEmpty" class="empty-state">
+          Upload a plant leaf image and click <strong>Analyze Leaf</strong> to view the prediction,
+          reliability alerts, Top-3 probabilities, OpenCV quality features, and recommendation report.
+        </div>
+
+        <div id="resultContent" style="display: none;">
+          <div class="result-header">
+            <div>
+              <div class="badges-row">
+                <span class="badge" id="statusBadge">—</span>
+                <span class="badge" id="reliabilityBadge">—</span>
+                <span class="badge badge-neutral" id="consentBadge">—</span>
+              </div>
+              <div class="diag-title" id="diagTitle">—</div>
+              <div class="sub-info" id="diagMeta">—</div>
+              <img id="reportLeafImg" class="print-only-thumb" alt="Analyzed leaf" style="display: none;" />
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 0.78rem; color: var(--muted);">Confidence</div>
+              <div style="font-size: 1.5rem; font-weight: 800; color: var(--primary);" id="confValue">—</div>
+            </div>
+          </div>
+
+          <div class="section-title">Automated Reliability Alerts</div>
+          <div class="alerts-box" id="alertsBox"></div>
+
+          <div class="section-title">Top-3 Predictions</div>
+          <div id="top3List"></div>
+
+          <div class="section-title">OpenCV Image Analysis</div>
+          <div class="features-grid" id="featuresGrid"></div>
+
+          <div class="section-title">Diagnosis Report &amp; Recommendation</div>
+          <div class="report-box" id="reportBox"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- بطاقة نتائج معالجة الدفعة -->
+    <section class="card" id="batchResultsCard" style="display: none;">
+      <h2>
+        <span>Batch Analysis Results</span>
+        <button type="button" class="btn btn-sm btn-outline" id="closeBatchResultsBtn">Hide</button>
+      </h2>
+      <div class="batch-summary-bar" id="batchSummaryBar"></div>
+      <div class="table-wrap">
+        <table style="min-width: 720px;">
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Status</th>
+              <th>Prediction</th>
+              <th>Confidence</th>
+              <th>Reliability</th>
+              <th>Alerts</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="batchResultsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- جدول سجل الفحوصات المحفوظة في SQLite -->
+    <section class="card" id="historyCard">
+      <h2>
+        <span>3. Prediction History (SQLite)</span>
+        <div class="header-actions">
+          <a class="btn btn-sm btn-outline" href="/export/csv" download="predictions_export.csv">Export CSV</a>
+          <button type="button" class="btn btn-sm" id="refreshHistoryBtn">Refresh</button>
+        </div>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Image</th>
+              <th>User</th>
+              <th>Plant</th>
+              <th>Condition</th>
+              <th>Confidence</th>
+              <th>Status</th>
+              <th>Reliability</th>
+              <th>Consent</th>
+              <th>Latency</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="11" style="text-align:center; color: var(--muted);">Loading history...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="footer-links">
+      API Documentation: <a href="/docs" target="_blank">/docs (Swagger UI)</a> &bull;
+      Health Check: <a href="/health" target="_blank">/health</a> &bull;
+      Metrics JSON: <a href="/metrics" target="_blank">/metrics</a> &bull;
+      Export: <a href="/export/csv" download="predictions_export.csv">/export/csv</a>
+    </div>
+  </div>
+
+  <script>
+    const ALLOWED_EXTS = [".jpg", ".jpeg", ".png", ".bmp", ".webp"];
+    let maxUploadMb = 10;
+    let maxBatchFiles = 10;
+    let currentMode = "single";
+    let selectedFile = null;
+    let selectedPreviewUrl = null;
+    let selectedBatchFiles = [];
+    let lastBatchPredictions = [];
+
+    const tabSingle = document.getElementById("tabSingle");
+    const tabBatch = document.getElementById("tabBatch");
+    const singleModeWrap = document.getElementById("singleModeWrap");
+    const batchModeWrap = document.getElementById("batchModeWrap");
+
+    const dropZone = document.getElementById("dropZone");
+    const imageInput = document.getElementById("imageInput");
+    const previewImg = document.getElementById("previewImg");
+    const dropPlaceholder = document.getElementById("dropPlaceholder");
+
+    const batchDropZone = document.getElementById("batchDropZone");
+    const batchInput = document.getElementById("batchInput");
+    const batchFileList = document.getElementById("batchFileList");
+    const batchCountLabel = document.getElementById("batchCountLabel");
+    const clearBatchBtn = document.getElementById("clearBatchBtn");
+
+    const batchResultsCard = document.getElementById("batchResultsCard");
+    const batchSummaryBar = document.getElementById("batchSummaryBar");
+    const batchResultsBody = document.getElementById("batchResultsBody");
+    const closeBatchResultsBtn = document.getElementById("closeBatchResultsBtn");
+
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const errorBox = document.getElementById("errorBox");
+    const consentCheck = document.getElementById("consentCheck");
+    const userNameInput = document.getElementById("userName");
+    const refreshHistoryBtn = document.getElementById("refreshHistoryBtn");
+    const printReportBtn = document.getElementById("printReportBtn");
+
+    // حماية النصوص المعروضة لمنع إدخال أكواد HTML غير مقصودة
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // التحقق من امتداد الصورة ونوعها وحجمها
+    function validateImageFile(file) {
+      const lowerName = (file.name || "").toLowerCase();
+      const hasValidExt = ALLOWED_EXTS.some((ext) => lowerName.endsWith(ext));
+      const hasImageMime = file.type && file.type.startsWith("image/");
+      if (!hasImageMime && !hasValidExt) {
+        return `${file.name}: unsupported file format.`;
+      }
+      if (file.size > maxUploadMb * 1024 * 1024) {
+        return `${file.name}: exceeds ${maxUploadMb} MB limit.`;
+      }
+      return null;
+    }
+
+    // التحقق من أن مسار الصورة المحفوظة يقع داخل uploads/ فقط
+    function isSafeUploadPath(path) {
+      return typeof path === "string" && path.startsWith("uploads/") && !path.includes("..");
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+    function hideError() {
+      errorBox.style.display = "none";
+    }
+
+    // إنشاء شارة مستوى الموثوقية الموحّدة
+    function getReliabilityMeta(status, alertCount) {
+      const suffix = alertCount > 0 ? ` (${alertCount})` : "";
+      if (status === "low") {
+        return { cls: "badge-disease", text: `Low${suffix}`, full: `Low Reliability${suffix}` };
+      }
+      if (status === "review") {
+        return { cls: "badge-warn", text: `Review${suffix}`, full: `Needs Review${suffix}` };
+      }
+      return { cls: "badge-healthy", text: "High", full: "High Reliability" };
+    }
+
+    // التبديل بين وضع الصورة الواحدة ووضع الدفعة
+    function setMode(mode) {
+      currentMode = mode;
+      hideError();
+      const isSingle = mode === "single";
+      tabSingle.classList.toggle("active", isSingle);
+      tabBatch.classList.toggle("active", !isSingle);
+      singleModeWrap.style.display = isSingle ? "block" : "none";
+      batchModeWrap.style.display = isSingle ? "none" : "block";
+      updateAnalyzeButtonLabel();
+    }
+
+    function updateAnalyzeButtonLabel() {
+      if (currentMode === "single") {
+        analyzeBtn.textContent = "Analyze Leaf";
+      } else {
+        analyzeBtn.textContent = selectedBatchFiles.length
+          ? `Analyze Batch (${selectedBatchFiles.length})`
+          : "Analyze Batch";
+      }
+    }
+
+    tabSingle.addEventListener("click", () => setMode("single"));
+    tabBatch.addEventListener("click", () => setMode("batch"));
+
+    // معاينة الصورة الواحدة المختارة
+    function handleSingleFile(file) {
+      if (!file) return;
+      const err = validateImageFile(file);
+      if (err) {
+        showError(err);
+        return;
+      }
+      hideError();
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        selectedPreviewUrl = e.target.result;
+        previewImg.src = selectedPreviewUrl;
+        previewImg.style.display = "block";
+        dropPlaceholder.style.display = "none";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    dropZone.addEventListener("click", () => imageInput.click());
+    imageInput.addEventListener("change", (e) => {
+      handleSingleFile(e.target.files[0]);
+      imageInput.value = "";
+    });
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      handleSingleFile(e.dataTransfer.files[0]);
+    });
+
+    // إدارة قائمة صور الدفعة
+    function renderBatchFileList() {
+      if (!selectedBatchFiles.length) {
+        batchFileList.style.display = "none";
+        batchFileList.innerHTML = "";
+        batchCountLabel.textContent = "0 images selected";
+        clearBatchBtn.style.display = "none";
+        updateAnalyzeButtonLabel();
+        return;
+      }
+      batchFileList.style.display = "block";
+      batchFileList.innerHTML = selectedBatchFiles
+        .map(
+          (f) => `
+          <div class="batch-file-item">
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(f.name)}</span>
+            <span class="hint">${(f.size / 1024).toFixed(0)} KB</span>
+          </div>`
+        )
+        .join("");
+      batchCountLabel.textContent = `${selectedBatchFiles.length} / ${maxBatchFiles} image(s) selected`;
+      clearBatchBtn.style.display = "inline-flex";
+      updateAnalyzeButtonLabel();
+    }
+
+    function handleBatchFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      hideError();
+      const incoming = Array.from(fileList);
+      const valid = [];
+      const errors = [];
+
+      for (const file of incoming) {
+        const err = validateImageFile(file);
+        if (err) {
+          errors.push(err);
+        } else {
+          valid.push(file);
+        }
+      }
+
+      if (valid.length > maxBatchFiles) {
+        errors.push(`Maximum ${maxBatchFiles} images allowed per batch. Extra files were skipped.`);
+        selectedBatchFiles = valid.slice(0, maxBatchFiles);
+      } else {
+        selectedBatchFiles = valid;
+      }
+
+      if (errors.length) {
+        showError(errors.join(" "));
+      }
+      renderBatchFileList();
+    }
+
+    batchDropZone.addEventListener("click", () => batchInput.click());
+    batchInput.addEventListener("change", (e) => {
+      handleBatchFiles(e.target.files);
+      batchInput.value = "";
+    });
+
+    batchDropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      batchDropZone.classList.add("dragover");
+    });
+    batchDropZone.addEventListener("dragleave", () => batchDropZone.classList.remove("dragover"));
+    batchDropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      batchDropZone.classList.remove("dragover");
+      handleBatchFiles(e.dataTransfer.files);
+    });
+
+    clearBatchBtn.addEventListener("click", () => {
+      selectedBatchFiles = [];
+      batchInput.value = "";
+      hideError();
+      renderBatchFileList();
+    });
+
+    closeBatchResultsBtn.addEventListener("click", () => {
+      batchResultsCard.style.display = "none";
+    });
+
+    // تحميل حالة السيرفر وحدود الرفع من /health
+    async function loadHealth() {
+      const el = document.getElementById("serverStatus");
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (Number.isFinite(data.max_upload_mb)) maxUploadMb = data.max_upload_mb;
+        if (Number.isFinite(data.max_batch_files)) maxBatchFiles = data.max_batch_files;
+        document.getElementById("singleHintText").textContent =
+          `Supported: JPG, PNG, BMP, WEBP (max ${maxUploadMb} MB)`;
+        document.getElementById("batchLimitText").textContent =
+          `Select up to ${maxBatchFiles} images (JPG, PNG, BMP, WEBP, max ${maxUploadMb} MB each)`;
+        el.textContent = `Ready • ${data.device.toUpperCase()} • ${data.classes_count} Classes`;
+      } catch {
+        el.textContent = "Server Offline";
+      }
+    }
+
+    // تحميل مقاييس التقييم من /metrics
+    async function loadMetrics() {
+      try {
+        const res = await fetch("/metrics");
+        if (!res.ok) return;
+        const m = await res.json();
+        document.getElementById("mAcc").textContent = `${(m.test_accuracy * 100).toFixed(2)}%`;
+        document.getElementById("mPrec").textContent = `${(m.macro_precision * 100).toFixed(2)}%`;
+        document.getElementById("mRec").textContent = `${(m.macro_recall * 100).toFixed(2)}%`;
+        document.getElementById("mF1").textContent = `${(m.macro_f1 * 100).toFixed(2)}%`;
+        document.getElementById("mLat").textContent = `${m.avg_latency_ms} ms`;
+      } catch {
+        /* تجاهل في حال عدم توفر الملف */
+      }
+    }
+
+    // عرض نتيجة التحليل والتنبيهات داخل البطاقة الثانية
+    function renderResult(data, previewSrc = null) {
+      document.getElementById("resultEmpty").style.display = "none";
+      document.getElementById("resultContent").style.display = "block";
+      printReportBtn.style.display = "inline-flex";
+
+      const statusBadge = document.getElementById("statusBadge");
+      statusBadge.className = `badge ${data.is_healthy ? "badge-healthy" : "badge-disease"}`;
+      statusBadge.textContent = data.is_healthy ? "Healthy" : "Disease Detected";
+
+      const alerts = Array.isArray(data.alerts) ? data.alerts : [];
+      const rel = getReliabilityMeta(data.reliability_status, alerts.length);
+      const reliabilityBadge = document.getElementById("reliabilityBadge");
+      reliabilityBadge.className = `badge ${rel.cls}`;
+      reliabilityBadge.textContent = rel.full;
+
+      const consentBadge = document.getElementById("consentBadge");
+      consentBadge.className = `badge ${isSafeUploadPath(data.image_path) ? "badge-healthy" : "badge-neutral"}`;
+      consentBadge.textContent = isSafeUploadPath(data.image_path) ? "Image Saved (Consent)" : "Metadata Only";
+
+      document.getElementById("diagTitle").textContent = `${data.plant} — ${data.condition}`;
+      document.getElementById("diagMeta").textContent =
+        `Record #${data.id} • User: ${data.user_name} • Latency: ${data.latency_ms} ms`;
+      document.getElementById("confValue").textContent = `${Number(data.confidence).toFixed(2)}%`;
+
+      // تجهيز صورة التقرير للطباعة كـ PDF
+      const reportLeafImg = document.getElementById("reportLeafImg");
+      if (previewSrc) {
+        reportLeafImg.src = previewSrc;
+      } else if (isSafeUploadPath(data.image_path)) {
+        reportLeafImg.src = `/${data.image_path}`;
+      } else {
+        reportLeafImg.removeAttribute("src");
+      }
+
+      // عرض التنبيهات التلقائية
+      const alertsBox = document.getElementById("alertsBox");
+      if (!alerts.length) {
+        alertsBox.innerHTML = `<div class="alert-item alert-ok"><strong>No Reliability Warnings:</strong> Model prediction aligns with OpenCV image quality checks.</div>`;
+      } else {
+        alertsBox.innerHTML = alerts
+          .map((a) => {
+            const cls = a.severity === "warning" ? "alert-warning" : "alert-info";
+            return `<div class="alert-item ${cls}"><strong>${escapeHtml(a.title)}:</strong> ${escapeHtml(a.message)}</div>`;
+          })
+          .join("");
+      }
+
+      // أعلى 3 احتمالات
+      const top3List = document.getElementById("top3List");
+      top3List.innerHTML = (data.top3 || [])
+        .map(
+          (item) => `
+          <div class="prob-row">
+            <div class="prob-label">
+              <span>${escapeHtml(item.plant)} — ${escapeHtml(item.condition)}</span>
+              <strong>${Number(item.confidence).toFixed(2)}%</strong>
+            </div>
+            <div class="bar-bg">
+              <div class="bar-fill" style="width:${Math.min(100, Math.max(2, Number(item.confidence)))}%"></div>
+            </div>
+          </div>`
+        )
+        .join("");
+
+      // خصائص OpenCV
+      const f = data.features || {};
+      const qualityBadge = f.is_blurry
+        ? `<span class="badge badge-warn">Blurry</span>`
+        : `<span class="badge badge-healthy">Sharp</span>`;
+
+      document.getElementById("featuresGrid").innerHTML = `
+        <div class="feat-box"><div class="k">Resolution</div><div class="v">${escapeHtml(f.width)}×${escapeHtml(f.height)}</div></div>
+        <div class="feat-box"><div class="k">Green Area</div><div class="v">${escapeHtml(f.green_ratio_pct)}%</div></div>
+        <div class="feat-box"><div class="k">Yellow/Brown</div><div class="v">${escapeHtml(f.yellow_brown_ratio_pct)}%</div></div>
+        <div class="feat-box"><div class="k">Brightness</div><div class="v">${escapeHtml(f.brightness)}</div></div>
+        <div class="feat-box"><div class="k">Sharpness</div><div class="v">${escapeHtml(f.sharpness_score)} ${qualityBadge}</div></div>
+      `;
+
+      document.getElementById("reportBox").textContent = data.diagnosis_report || "";
+    }
+
+    // عرض جدول نتائج تحليل الدفعة
+    function renderBatchResults(batchData) {
+      batchResultsCard.style.display = "block";
+      lastBatchPredictions = batchData.results || [];
+
+      batchSummaryBar.innerHTML = `
+        <span class="badge badge-neutral">Total: ${escapeHtml(batchData.total)}</span>
+        <span class="badge badge-healthy">Succeeded: ${escapeHtml(batchData.succeeded)}</span>
+        <span class="badge ${batchData.failed > 0 ? "badge-disease" : "badge-neutral"}">Failed: ${escapeHtml(batchData.failed)}</span>
+        <span class="badge badge-info">Total Latency: ${escapeHtml(batchData.total_latency_ms)} ms</span>
+      `;
+
+      batchResultsBody.innerHTML = lastBatchPredictions
+        .map((entry, idx) => {
+          if (entry.status !== "ok" || !entry.prediction) {
+            return `
+              <tr>
+                <td>${escapeHtml(entry.filename)}</td>
+                <td><span class="badge badge-disease">Error</span></td>
+                <td colspan="4">${escapeHtml(entry.detail || "Failed to process image.")}</td>
+                <td>—</td>
+              </tr>`;
+          }
+          const p = entry.prediction;
+          const alertCount = Array.isArray(p.alerts) ? p.alerts.length : 0;
+          const rel = getReliabilityMeta(p.reliability_status, alertCount);
+          return `
+            <tr>
+              <td>${escapeHtml(entry.filename)}</td>
+              <td><span class="badge ${p.is_healthy ? "badge-healthy" : "badge-disease"}">${p.is_healthy ? "Healthy" : "Diseased"}</span></td>
+              <td>#${escapeHtml(p.id)} &bull; ${escapeHtml(p.plant)} — ${escapeHtml(p.condition)}</td>
+              <td><strong>${Number(p.confidence).toFixed(2)}%</strong></td>
+              <td><span class="badge ${rel.cls}">${escapeHtml(rel.text)}</span></td>
+              <td>${alertCount}</td>
+              <td><button type="button" class="btn btn-sm btn-outline view-batch-btn" data-idx="${idx}">View</button></td>
+            </tr>`;
+        })
+        .join("");
+
+      batchResultsBody.querySelectorAll(".view-batch-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = lastBatchPredictions[Number(btn.dataset.idx)];
+          if (item && item.prediction) {
+            renderResult(item.prediction, null);
+            document.getElementById("resultCard").scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
+      });
+
+      const firstOk = lastBatchPredictions.find((r) => r.status === "ok" && r.prediction);
+      if (firstOk) renderResult(firstOk.prediction, null);
+    }
+
+    // تحميل سجل الفحوصات من /history
+    async function loadHistory() {
+      const tbody = document.getElementById("historyBody");
+      try {
+        const res = await fetch("/history?limit=30");
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (!data.items.length) {
+          tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--muted);">No predictions yet. Upload your first leaf image above!</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = data.items
+          .map((item) => {
+            const imgCell = isSafeUploadPath(item.image_path)
+              ? `<img class="thumb" src="/${escapeHtml(item.image_path)}" alt="leaf" />`
+              : `<span class="badge badge-neutral">Not saved</span>`;
+            const statusBadge = item.is_healthy
+              ? `<span class="badge badge-healthy">Healthy</span>`
+              : `<span class="badge badge-disease">Diseased</span>`;
+            const alertCount = Array.isArray(item.alerts) ? item.alerts.length : 0;
+            const rel = getReliabilityMeta(item.reliability_status, alertCount);
+            const relBadge = `<span class="badge ${rel.cls}">${escapeHtml(rel.text)}</span>`;
+            const consentText = item.consent_given ? "Yes" : "No";
+            return `
+              <tr>
+                <td>#${escapeHtml(item.id)}</td>
+                <td>${imgCell}</td>
+                <td>${escapeHtml(item.user_name)}</td>
+                <td>${escapeHtml(item.plant)}</td>
+                <td>${escapeHtml(item.condition)}</td>
+                <td><strong>${Number(item.confidence).toFixed(2)}%</strong></td>
+                <td>${statusBadge}</td>
+                <td>${relBadge}</td>
+                <td>${consentText}</td>
+                <td>${escapeHtml(item.latency_ms)} ms</td>
+                <td>${escapeHtml(item.created_at)}</td>
+              </tr>`;
+          })
+          .join("");
+      } catch {
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--disease-text);">Failed to load history.</td></tr>`;
+      }
+    }
+
+    // إرسال صورة واحدة أو دفعة صور حسب التبويب النشط
+    analyzeBtn.addEventListener("click", async () => {
+      hideError();
+      const userName = userNameInput.value.trim() || "Anonymous";
+      const consentVal = consentCheck.checked ? "true" : "false";
+
+      if (currentMode === "single") {
+        if (!selectedFile) {
+          showError("Please choose a leaf image first.");
+          return;
+        }
+        analyzeBtn.disabled = true;
+        analyzeBtn.textContent = "Analyzing...";
+        try {
+          const formData = new FormData();
+          formData.append("file", selectedFile);
+          formData.append("user_name", userName);
+          formData.append("consent_given", consentVal);
+
+          const res = await fetch("/predict", { method: "POST", body: formData });
+          const payload = await res.json();
+          if (!res.ok) throw new Error(payload.detail || "Prediction failed.");
+          renderResult(payload, selectedPreviewUrl);
+          loadHistory();
+        } catch (err) {
+          showError(err.message || "Error connecting to the server.");
+        } finally {
+          analyzeBtn.disabled = false;
+          updateAnalyzeButtonLabel();
+        }
+      } else {
+        if (!selectedBatchFiles.length) {
+          showError("Please select at least one image for batch analysis.");
+          return;
+        }
+        analyzeBtn.disabled = true;
+        analyzeBtn.textContent = `Analyzing ${selectedBatchFiles.length} image(s)...`;
+        try {
+          const formData = new FormData();
+          selectedBatchFiles.forEach((f) => formData.append("files", f));
+          formData.append("user_name", userName);
+          formData.append("consent_given", consentVal);
+
+          const res = await fetch("/predict/batch", { method: "POST", body: formData });
+          const payload = await res.json();
+          if (!res.ok) throw new Error(payload.detail || "Batch prediction failed.");
+          renderBatchResults(payload);
+          loadHistory();
+        } catch (err) {
+          showError(err.message || "Error connecting to the server.");
+        } finally {
+          analyzeBtn.disabled = false;
+          updateAnalyzeButtonLabel();
+        }
+      }
+    });
+
+    printReportBtn.addEventListener("click", () => window.print());
+    refreshHistoryBtn.addEventListener("click", loadHistory);
+
+    // تحميل البيانات عند فتح الصفحة
+    loadHealth();
+    loadMetrics();
+    loadHistory();
+  </script>
+</body>
+</html>
